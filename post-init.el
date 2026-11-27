@@ -305,7 +305,6 @@ Functions run after agent-shell and its agent integrations have loaded.")
   :hook (emacs-startup . super-save-mode))
 
 (use-package separedit
-  :commands separedit
   :bind (:map prog-mode-map
          ("C-c '" . separedit)))
 
@@ -1243,6 +1242,36 @@ rewrites to an id: link on save."
 
 ;; **** Docker ****
 (use-package dockerfile-mode)
+
+;; **** Factor ****
+(use-package fuel
+  :preface
+  (defun byronc/factor-root-dir ()
+    "Return Factor's install dir, or nil."
+    ;; Probe for factor.image rather than using `executable-find' on
+    ;; "factor", which finds coreutils' prime factorizer on Linux.
+    (seq-find
+     (lambda (dir)
+       (and dir
+            (not (string-empty-p dir))
+            (file-exists-p (expand-file-name "factor.image" dir))))
+     (list (when (executable-find "mise")
+             (string-trim
+              (shell-command-to-string
+               "mise where github:factor/factor 2>/dev/null")))
+           (expand-file-name "~/Applications/factor")
+           "/Applications/factor")))
+  :init
+  ;; Defer the mise lookup until FUEL loads; nothing requires `fuel'
+  ;; itself, so :config would never run.
+  (with-eval-after-load 'fuel-listener
+    (unless fuel-factor-root-dir
+      (when-let* ((root (byronc/factor-root-dir)))
+        (setq fuel-factor-root-dir root))))
+  :hook
+  (factor-mode . (lambda ()
+                   (smartparens-mode -1)
+                   (electric-pair-local-mode))))
 
 ;; **** GraphQL ****
 (use-package graphql-mode)
