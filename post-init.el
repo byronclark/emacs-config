@@ -1372,7 +1372,13 @@ rewrites to an id: link on save."
     ;; Some macOS builds of emacs have a strict limit of 1024 files that can be
     ;; _watched_ before they start spewing errors about too many open files.
     ;; lsp-mode is especially good at watching lots of files.
-    (setopt lsp-enable-file-watchers nil)))
+    (setopt lsp-enable-file-watchers nil))
+
+  ;; linux pgtk (wayland) specifics
+  (when (and (display-graphic-p)
+             (boundp 'pgtk-wait-for-event-timeout))
+    (setq pgtk-wait-for-event-timeout 0.001
+          pgtk-use-im-context-on-new-connection nil)))
 
 (use-package server
   :ensure nil
