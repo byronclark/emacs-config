@@ -1245,6 +1245,7 @@ rewrites to an id: link on save."
 
 ;; **** Factor ****
 (use-package fuel
+  :defer t
   :preface
   (defun byronc/factor-root-dir ()
     "Return Factor's install dir, or nil."
