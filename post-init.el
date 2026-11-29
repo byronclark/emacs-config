@@ -504,9 +504,6 @@ Functions run after agent-shell and its agent integrations have loaded.")
          :map project-prefix-map
          ("g" . consult-ripgrep))
 
-  ;; Enable automatic preview at point in the *Completions* buffer.
-  :hook (completion-list-mode . consult-preview-at-point-mode)
-
   :init
   (setq register-preview-delay 0.5)
   (advice-add #'register-preview :override #'consult-register-window)
