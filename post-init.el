@@ -1378,7 +1378,18 @@ rewrites to an id: link on save."
   (when (and (display-graphic-p)
              (boundp 'pgtk-wait-for-event-timeout))
     (setq pgtk-wait-for-event-timeout 0.001
-          pgtk-use-im-context-on-new-connection nil)))
+          pgtk-use-im-context-on-new-connection nil))
+
+  ;; NEO Emacs specifics
+  (when (and (fboundp 'neomacs-effect-get)
+             (require 'neomacs-effects nil t))
+    (setopt neomacs-window-animations-off nil
+            neomacs-child-frame-animations-off t
+            neomacs-cursor-motion-enabled nil
+            neomacs-cursor-size-transition-enabled nil
+            neomacs-buffer-transition-enabled nil
+            neomacs-scroll-transition-enabled nil
+            neomacs-effect-cursor-color-cycle '(:enabled nil))))
 
 (use-package server
   :ensure nil
