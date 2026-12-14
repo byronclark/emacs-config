@@ -329,7 +329,7 @@ Functions run after agent-shell and its agent integrations have loaded.")
 (use-package uniquify
   :ensure nil
   :custom
-  (uniquify-buffer-name-style 'reverse)
+  (uniquify-buffer-name-style 'forward)
   (uniquify-separator "•")
   (uniquify-after-kill-buffer-p t))
 
@@ -1183,8 +1183,7 @@ rewrites to an id: link on save."
     ;; cleanup whitespace in this buffer
     (add-hook 'before-save-hook 'whitespace-cleanup nil t)
     (whitespace-mode))
-  (setq whitespace-line-column 120
-        whitespace-style '(face tabs empty trailing lines-char))
+  (setq whitespace-style '(face tabs empty trailing lines-char))
   :hook ((text-mode . enable-whitespace)
          (prog-mode . enable-whitespace)))
 
