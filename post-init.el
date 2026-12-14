@@ -3,22 +3,24 @@
 (use-package compile-angel
   :demand t
   :pin melpa-stable
+  :commands (compile-angel-on-load-mode
+             compile-angel-on-save-local-mode
+             compile-angel-on-save-mode)
   :config
   (setq compile-angel-verbose t)
 
-  (push "/init.el" compile-angel-excluded-files)
-  (push "/early-init.el" compile-angel-excluded-files)
-  (push "/pre-init.el" compile-angel-excluded-files)
-  (push "/post-init.el" compile-angel-excluded-files)
-  (push "/pre-early-init.el" compile-angel-excluded-files)
-  (push "/post-early-init.el" compile-angel-excluded-files)
+  (push "/init.el" compile-angel-excluded-path-suffixes)
+  (push "/early-init.el" compile-angel-excluded-path-suffixes)
+  (push "/pre-init.el" compile-angel-excluded-path-suffixes)
+  (push "/post-init.el" compile-angel-excluded-path-suffixes)
+  (push "/pre-early-init.el" compile-angel-excluded-path-suffixes)
+  (push "/post-early-init.el" compile-angel-excluded-path-suffixes)
 
   (compile-angel-on-load-mode 1))
 
 (use-package exec-path-from-shell
-  :if (or (display-graphic-p) (daemonp))
   :demand t
-  :functions exec-path-from-shell-initialize
+  :commands exec-path-from-shell-initialize
   :config
   (dolist (env-var '("TMPDIR" "SSH_AUTH_SOCK" "SSH_AGENT_PID" "GPG_AGENT_INFO" "LANG" "LC_CTYPE" "JAVA_HOME"))
     (add-to-list 'exec-path-from-shell-variables env-var))
@@ -274,6 +276,7 @@ Functions run after agent-shell and its agent integrations have loaded.")
 
 (use-package yasnippet
   :after yasnippet-snippets
+  :commands yas-global-mode
   :custom
   (yas-also-auto-indent-first-line t)  ; Indent first line of snippet
   (yas-also-indent-empty-lines t)
@@ -359,7 +362,11 @@ Functions run after agent-shell and its agent integrations have loaded.")
   ;; `recentf-save-list', allowing stale entries to be removed before the list
   ;; is saved by `recentf-save-list', which is automatically added to
   ;; `kill-emacs-hook' by `recentf-mode'.
-  (add-hook 'kill-emacs-hook #'recentf-cleanup -90)
+  (add-hook 'kill-emacs-hook (lambda ()
+                               (if (fboundp 'recentf-cleanup)
+                                   (recentf-cleanup)
+                                 (error "Function recentf-cleanup is not found")))
+            -90)
   :init
   (recentf-mode 1))
 
@@ -410,6 +417,7 @@ Functions run after agent-shell and its agent integrations have loaded.")
 
 ;; **** vertico stack ****
 (use-package vertico
+  :commands vertico-mode
   :init
   (vertico-mode 1))
 
@@ -421,12 +429,17 @@ Functions run after agent-shell and its agent integrations have loaded.")
   (completion-pcm-leading-wildcard t))
 
 (use-package marginalia
+  :commands marginalia-mode
   :bind (:map minibuffer-local-map
          ("M-A" . marginalia-cycle))
   :init
   (marginalia-mode 1))
 
 (use-package embark
+  :commands (embark-prefix-help-command
+             embark-act
+             embark-dwim
+             embark-bindings)
   :bind
   (("C-." . embark-act)         ;; pick some comfortable binding
    ("C-;" . embark-dwim)        ;; good alternative: M-.
@@ -447,7 +460,51 @@ Functions run after agent-shell and its agent integrations have loaded.")
   :after (embark consult))
 
 (use-package consult
-  :demand t
+  :commands (consult-fd
+             consult-customize
+             consult-register-window
+             consult-ripgrep
+             consult-bookmark
+             consult-buffer
+             consult-buffer-other-frame
+             consult-buffer-other-tab
+             consult-buffer-other-window
+             consult-complex-command
+             consult-find
+             consult-flymake
+             consult-focus-lines
+             consult-global-mark
+             consult-goto-line
+             consult-grep
+             consult-grep-match
+             consult-history
+             consult-isearch-history
+             consult-keep-lines
+             consult-kmacro
+             consult-line
+             consult-line-multi
+             consult-locate
+             consult-man
+             consult-mark
+             consult-mode-command
+             consult-org-agenda
+             consult-org-heading
+             consult-outline
+             consult-project-buffer
+             consult-recent-file
+             consult-register
+             consult-register-load
+             consult-register-store
+             consult-register-format
+             consult-theme
+             consult-yank-pop
+             consult-yank-from-kill-ring
+             consult-yank-replace
+             consult-imenu
+             consult-info
+             consult-xref)
+  :functions (consult--customize-put
+              consult-narrow-help)
   :bind (;; C-c bindings in `mode-specific-map'
          ("C-c M-x" . consult-mode-command)
          ("C-c h" . consult-history)
@@ -522,6 +579,7 @@ Functions run after agent-shell and its agent integrations have loaded.")
 
 ;; **** Completions ****
 (use-package corfu
+  :commands global-corfu-mode
   :custom
   (read-extended-command-predicate #'command-completion-default-include-p)
   (text-mode-ispell-word-completion nil)
@@ -531,7 +589,9 @@ Functions run after agent-shell and its agent integrations have loaded.")
   (global-corfu-mode 1))
 
 (use-package cape
-  :commands (cape-dabbrev cape-file cape-elisp-block)
+  :commands (cape-dabbrev
+             cape-file
+             cape-elisp-block)
   :bind ("C-c p" . cape-prefix-map)
   :init
   (add-hook 'completion-at-point-functions #'cape-dabbrev)
@@ -1194,8 +1254,12 @@ rewrites to an id: link on save."
   (jarchive-setup))
 
 (use-package apheleia
-  :hook ((python-base-mode js-ts-mode typescript-ts-mode tsx-ts-mode)
-         . apheleia-mode)
+  :commands (apheleia-mode
+             apheleia-global-mode)
+  :hook ((python-base-mode
+          js-ts-mode
+          typescript-ts-mode
+          tsx-ts-mode) . apheleia-mode)
   :config
   (dolist (mode '(python-mode python-ts-mode))
     (setf (alist-get mode apheleia-mode-alist) '(ruff-isort ruff))))
@@ -1236,6 +1300,18 @@ rewrites to an id: link on save."
          (cider-repl-mode . subword-mode)
          (cider-mode . (lambda ()
                          (remove-hook 'completion-at-point-functions 'cider-complete-at-point)))))
+
+;; **** CSV ****
+(use-package csv-mode
+  :commands (csv-mode
+             csv-align-mode
+             csv-guess-set-separator)
+  :mode ("\\.csv\\'" . csv-mode)
+  :hook ((csv-mode . csv-align-mode)
+         (csv-mode . csv-guess-set-separator))
+  :custom
+  (setq csv-align-max-width 100)
+  (setq csv-separators '("," ";" " " "|" "\t")))
 
 ;; **** Docker ****
 (use-package dockerfile-mode)
@@ -1394,6 +1470,8 @@ rewrites to an id: link on save."
 (use-package server
   :ensure nil
   :if (not (daemonp))
+  :commands (server-running-p
+             server-start)
   :preface
   (defun byronc/server-start ()
     (unless (server-running-p)

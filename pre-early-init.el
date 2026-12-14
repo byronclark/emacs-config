@@ -5,9 +5,6 @@
 (setq package-user-dir (expand-file-name "elpa" minimal-emacs-var-dir))
 (setq user-emacs-directory minimal-emacs-var-dir)
 
-;; On with --debug-init, off otherwise. Set to t to always debug startup.
-(setq minimal-emacs-debug init-file-debug)
-
 ;; Record package load times for M-x use-package-report
 (setq use-package-compute-statistics t)
 
