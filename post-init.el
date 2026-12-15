@@ -461,51 +461,10 @@ Functions run after agent-shell and its agent integrations have loaded.")
   :after (embark consult))
 
 (use-package consult
-  :commands (consult-fd
-             consult-customize
-             consult-register-window
-             consult-ripgrep
-             consult-bookmark
-             consult-buffer
-             consult-buffer-other-frame
-             consult-buffer-other-tab
-             consult-buffer-other-window
-             consult-complex-command
-             consult-find
-             consult-flymake
-             consult-focus-lines
-             consult-global-mark
-             consult-goto-line
-             consult-grep
-             consult-grep-match
-             consult-history
-             consult-isearch-history
-             consult-keep-lines
-             consult-kmacro
-             consult-line
-             consult-line-multi
-             consult-locate
-             consult-man
-             consult-mark
-             consult-mode-command
-             consult-org-agenda
-             consult-org-heading
-             consult-outline
-             consult-project-buffer
-             consult-recent-file
-             consult-register
-             consult-register-load
-             consult-register-store
-             consult-register-format
-             consult-theme
-             consult-yank-pop
-             consult-yank-from-kill-ring
-             consult-yank-replace
-             consult-imenu
-             consult-info
+  ;; Only needed for the consult commands referenced from :init. Everything
+  ;; else is autoloaded by :bind or used after consult has loaded.
+  :commands (consult-register-window
              consult-xref)
-  :functions (consult--customize-put
-              consult-narrow-help)
   :bind (;; C-c bindings in `mode-specific-map'
          ("C-c M-x" . consult-mode-command)
          ("C-c h" . consult-history)
