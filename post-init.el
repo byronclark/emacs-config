@@ -392,15 +392,16 @@ Functions run after agent-shell and its agent integrations have loaded.")
   (windmove-default-keybindings))
 
 (use-package perspective
-  :after consult
   :custom
   (persp-mode-prefix-key (kbd "C-x x"))
   (persp-modestring-short t)
   (persp-initial-frame-name "plan")
   :config
-  (consult-customize consult-source-buffer :hidden t :default nil)
-  (add-to-list 'consult-buffer-sources persp-consult-source)
-  (persp-mode))
+  (persp-mode)
+
+  (with-eval-after-load 'consult
+    (consult-customize consult-source-buffer :hidden t :default nil)
+    (add-to-list 'consult-buffer-sources persp-consult-source)))
 
 (use-package dired
   :ensure nil
