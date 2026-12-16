@@ -1131,6 +1131,10 @@ rewrites to an id: link on save."
   (defun enable-whitespace ()
     ;; cleanup whitespace in this buffer
     (add-hook 'before-save-hook 'whitespace-cleanup nil t)
+    ;; skip marking long lines in org and markdown because we want them to stay
+    ;; one line and wrap.
+    (when (derived-mode-p '(org-mode markdown-mode))
+      (setq-local whitespace-style (remq 'lines-char whitespace-style)))
     (whitespace-mode))
   (setq whitespace-style '(face tabs empty trailing lines-char))
   :hook ((text-mode . enable-whitespace)
