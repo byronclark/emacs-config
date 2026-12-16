@@ -584,7 +584,7 @@ Functions run after agent-shell and its agent integrations have loaded.")
         shr-indentation 4
         shr-use-fonts nil
         shr-max-image-size '(800 . 600)
-        shr-image-animate t))
+        shr-image-animate nil))
 
 (use-package eww
   :ensure nil
@@ -1369,7 +1369,6 @@ rewrites to an id: link on save."
   :custom
   (window-combination-resize t)
   (set-mark-command-repeat-pop t)
-  (scroll-margin 10)
 
   :config
   (setq-default truncate-lines nil)
