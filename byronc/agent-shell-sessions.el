@@ -33,6 +33,8 @@
 (declare-function agent-shell-buffers "agent-shell")
 (declare-function agent-shell-status "agent-shell" (&key shell-buffer))
 (declare-function agent-shell-last-activity-time "agent-shell" (&key shell-buffer))
+(declare-function agent-shell-session-title "agent-shell" (&key shell-buffer))
+(declare-function agent-shell-rename-session "agent-shell")
 (declare-function agent-shell-subscribe-to "agent-shell" (&key shell-buffer event on-event))
 (declare-function agent-shell-cwd "agent-shell-project")
 (declare-function agent-shell-viewport--buffer "agent-shell-viewport"
@@ -70,13 +72,13 @@ on screen."
   "Name of the buffer holding the session list.")
 
 (defconst agent-shell-sessions--status-rank
-  '((blocked . 0) (ready . 1) (busy . 2) (unknown . 3) (dead . 4))
+  '((blocked . 0) (ready . 1) (busy . 2) (failed . 3) (unknown . 4) (dead . 5))
   "Sort order for session statuses: what is owed you floats to the top.")
 
 ;;;; Data layer
 
 (defun agent-shell-sessions--status (buffer)
-  "Return `blocked', `busy', `ready', `dead' or `unknown' for BUFFER."
+  "Return `blocked', `busy', `ready', `failed', `dead' or `unknown' for BUFFER."
   (cond
    ((not (buffer-live-p buffer)) 'dead)
    ((not (fboundp 'agent-shell-status)) 'unknown)
@@ -127,15 +129,12 @@ defaults to a freshly built `agent-shell-sessions--perspective-index'."
                  (not (ring-empty-p comint-input-ring)))
         (agent-shell-sessions--one-line (ring-ref comint-input-ring 0))))))
 
-(defvar-local agent-shell-sessions--title nil
-  "The shell's session title, as last reported by `session-title-changed'.
-`agent-shell' has no public accessor for the title, only the event.")
-
 (defun agent-shell-sessions--session-title (buffer)
   "Return BUFFER's session title as one line, falling back to its last prompt."
   (when (buffer-live-p buffer)
     (or (agent-shell-sessions--one-line
-         (buffer-local-value 'agent-shell-sessions--title buffer))
+         (and (fboundp 'agent-shell-session-title)
+              (ignore-errors (agent-shell-session-title :shell-buffer buffer))))
         (agent-shell-sessions--last-prompt buffer))))
 
 (defvar-local agent-shell-sessions--reply-chunks nil
@@ -248,6 +247,7 @@ screen; otherwise SHELL."
     ('blocked (propertize "blocked" 'face 'error))
     ('busy    (propertize "busy"    'face 'warning))
     ('ready   (propertize "ready"   'face 'success))
+    ('failed  (propertize "failed"  'face 'error))
     ('dead    (propertize "dead"    'face 'shadow))
     (_        (propertize "unknown" 'face 'shadow))))
 
@@ -368,12 +368,19 @@ which imports it into the current perspective, unlike RET."
       (kill-buffer buffer)
       (agent-shell-sessions-refresh))))
 
+(defun agent-shell-sessions-rename ()
+  "Rename the session at point.  See `agent-shell-rename-session'."
+  (interactive)
+  (with-current-buffer (agent-shell-sessions--session-at-point)
+    (call-interactively #'agent-shell-rename-session)))
+
 (defvar-keymap agent-shell-sessions-mode-map
   :doc "Keymap for `agent-shell-sessions-mode'."
   "RET" #'agent-shell-sessions-visit
   "o"   #'agent-shell-sessions-visit-other-window
   "g"   #'agent-shell-sessions-refresh
-  "k"   #'agent-shell-sessions-kill)
+  "k"   #'agent-shell-sessions-kill
+  "R"   #'agent-shell-sessions-rename)
 
 (define-derived-mode agent-shell-sessions-mode tabulated-list-mode "Agent Sessions"
   "Major mode listing every `agent-shell' session across perspectives."
@@ -403,9 +410,9 @@ which imports it into the current perspective, unlike RET."
 ;;;; Event subscription
 
 (defconst agent-shell-sessions--refresh-events
-  '(permission-request permission-response turn-complete input-submitted
-    session-title-changed clean-up)
-  "`agent-shell' events that change what the session list shows.")
+  '(status-changed turn-complete session-title-changed clean-up)
+  "`agent-shell' events that change what the session list shows.
+`turn-complete' covers the last reply.")
 
 (defvar-local agent-shell-sessions--subscribed nil
   "Non-nil once this shell has been subscribed to.")
@@ -445,15 +452,12 @@ is kept."
            agent-shell-sessions--reply-chunks nil))))
 
 (defun agent-shell-sessions--on-event (event)
-  "Cache the title and reply and schedule a refresh for EVENT.
+  "Cache the reply and schedule a refresh for EVENT.
 Every event from the current shell arrives here, streamed chunks
 included, so bail out early."
   (let ((kind (alist-get :event event)))
     (agent-shell-sessions--collect-reply kind event)
     (when (memq kind agent-shell-sessions--refresh-events)
-      (when (eq kind 'session-title-changed)
-        (setq agent-shell-sessions--title
-              (alist-get :title (alist-get :data event))))
       (agent-shell-sessions--schedule-refresh))))
 
 (defun agent-shell-sessions--subscribe (&optional shell)

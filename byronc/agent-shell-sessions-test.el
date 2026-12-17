@@ -338,14 +338,20 @@ SPEC is an alist of (SHELL-BUFFER . VIEWPORT-BUFFER)."
 (ert-deftest agent-shell-sessions-test-title-prefers-reported-title ()
   (agent-shell-sessions-test--with-buffers (shell)
     (agent-shell-sessions-test--set-prompts shell "yes")
-    (with-current-buffer shell
-      (setq agent-shell-sessions--title "Fix the\n  flaky test"))
-    (should (equal (agent-shell-sessions--session-title shell) "Fix the flaky test"))))
+    (cl-letf (((symbol-function 'agent-shell-session-title)
+               (lambda (&rest _) "Fix the\n  flaky test")))
+      (should (equal (agent-shell-sessions--session-title shell) "Fix the flaky test")))))
 
 (ert-deftest agent-shell-sessions-test-title-falls-back-to-last-prompt ()
   (agent-shell-sessions-test--with-buffers (shell)
     (agent-shell-sessions-test--set-prompts shell "make the tests pass")
     (should (equal (agent-shell-sessions--session-title shell) "make the tests pass"))))
+
+(ert-deftest agent-shell-sessions-test-title-falls-back-when-blank ()
+  (agent-shell-sessions-test--with-buffers (shell)
+    (agent-shell-sessions-test--set-prompts shell "make the tests pass")
+    (cl-letf (((symbol-function 'agent-shell-session-title) (lambda (&rest _) "  ")))
+      (should (equal (agent-shell-sessions--session-title shell) "make the tests pass")))))
 
 ;;;; Idle age
 
@@ -381,27 +387,17 @@ SPEC is an alist of (SHELL-BUFFER . VIEWPORT-BUFFER)."
                 (lambda () (cl-incf refreshes))))
        ,@body)))
 
-(ert-deftest agent-shell-sessions-test-event-caches-title ()
-  (agent-shell-sessions-test--with-buffers (shell)
-    (agent-shell-sessions-test--capturing-refreshes
-      (with-current-buffer shell
-        (agent-shell-sessions--on-event
-         (list (cons :data (list (cons :title "Refactor the loader")))
-               (cons :event 'session-title-changed))))
-      (should (equal (agent-shell-sessions--session-title shell) "Refactor the loader"))
-      (should (= refreshes 1)))))
-
 (ert-deftest agent-shell-sessions-test-event-refreshes-on-status-change ()
   (agent-shell-sessions-test--capturing-refreshes
-    (dolist (kind '(permission-request permission-response turn-complete
-                    input-submitted clean-up))
+    (dolist (kind '(status-changed turn-complete session-title-changed clean-up))
       (agent-shell-sessions--on-event (list (cons :event kind))))
-    (should (= refreshes 5))))
+    (should (= refreshes 4))))
 
 (ert-deftest agent-shell-sessions-test-event-ignores-streaming ()
   (agent-shell-sessions-test--capturing-refreshes
     (agent-shell-sessions--on-event (list (cons :event 'agent-message-chunk)))
     (agent-shell-sessions--on-event (list (cons :event 'tool-call-update)))
+    (agent-shell-sessions--on-event (list (cons :event 'input-submitted)))
     (should (= refreshes 0))))
 
 ;;;; Last reply
